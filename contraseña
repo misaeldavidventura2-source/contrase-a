@@ -1,0 +1,74 @@
+import secrets
+import string
+import argparse
+
+
+def generar_password(longitud: int = 16, usar_simbolos: bool = True) -> str:
+    """
+    Genera una contraseña segura usando el módulo 'secrets'.
+
+    Args:
+        longitud (int): Longitud de la contraseña (mínimo 8).
+        usar_simbolos (bool): Incluir caracteres especiales.
+
+    Returns:
+        str: Contraseña generada.
+    """
+    if longitud < 8:
+        raise ValueError("La longitud mínima es 8 caracteres.")
+
+    caracteres = string.ascii_letters + string.digits
+    if usar_simbolos:
+        caracteres += string.punctuation
+
+    # Garantiza al menos un carácter de cada tipo
+    password = [
+        secrets.choice(string.ascii_lowercase),
+        secrets.choice(string.ascii_uppercase),
+        secrets.choice(string.digits),
+    ]
+    if usar_simbolos:
+        password.append(secrets.choice(string.punctuation))
+
+    # Rellena el resto
+    password += [secrets.choice(caracteres) for _ in range(longitud - len(password))]
+
+    # Mezcla para evitar patrones predecibles
+    secrets.SystemRandom().shuffle(password)
+    return "".join(password)
+
+
+def evaluar_fortaleza(password: str) -> str:
+    """Evalúa la fortaleza de una contraseña de forma básica."""
+    puntos = 0
+    if len(password) >= 12:
+        puntos += 1
+    if any(c.islower() for c in password):
+        puntos += 1
+    if any(c.isupper() for c in password):
+        puntos += 1
+    if any(c.isdigit() for c in password):
+        puntos += 1
+    if any(c in string.punctuation for c in password):
+        puntos += 1
+
+    niveles = {0: "Muy débil", 1: "Débil", 2: "Regular",
+               3: "Buena", 4: "Fuerte", 5: "Muy fuerte"}
+    return niveles[puntos]
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Generador de contraseñas seguras")
+    parser.add_argument("-l", "--longitud", type=int, default=16,
+                        help="Longitud de la contraseña (default: 16)")
+    parser.add_argument("-s", "--sin-simbolos", action="store_true",
+                        help="No incluir caracteres especiales")
+    args = parser.parse_args()
+
+    password = generar_password(args.longitud, not args.sin_simbolos)
+    print(f"\n🔐 Contraseña generada: {password}")
+    print(f"📊 Fortaleza: {evaluar_fortaleza(password)}\n")
+
+
+if __name__ == "__main__":
+    main()
